@@ -3,13 +3,22 @@
 from __future__ import annotations
 
 from datetime import datetime
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import FileResponse
 
 from app.models import ReportListResponse, ReportPublic, ReportStatus
 from app.reports import query
 
 app = FastAPI(title="SDD Workshop — Reports API", version="0.1.0")
+
+_STATIC = Path(__file__).resolve().parent / "static"
+
+
+@app.get("/")
+def reports_page() -> FileResponse:
+    return FileResponse(_STATIC / "reports.html")
 
 
 @app.get("/health")
