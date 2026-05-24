@@ -45,6 +45,11 @@ You should see three report rows back as JSON.
 pytest -q
 ```
 
+output:
+.....                                         [100%]
+5 passed in 0.26s
+
+
 You should see **all tests pass**. If they don't — stop and ask the facilitator.
 
 ## 5. Cursor setup
@@ -58,8 +63,8 @@ You should see **all tests pass**. If they don't — stop and ask the facilitato
 
 Tick all of these off before kickoff:
 
-- [ ] `uvicorn app.main:app --reload` runs and `/reports` returns JSON
-- [ ] `pytest -q` is fully green
-- [ ] Cursor is open on this folder and Composer works
+- [x] `uvicorn app.main:app --reload` runs and `/reports` returns JSON
+- [x] `pytest -q` is fully green
+- [x] Cursor is open on this folder and Composer works
 
 You're ready. See you at the workshop.
