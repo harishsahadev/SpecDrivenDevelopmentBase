@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Reports</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 2rem;
+        max-width: 960px;
+      }
+      fieldset {
+        border: 1px solid #ccc;
+        margin-bottom: 1rem;
+        padding: 0.75rem 1rem;
+      }
+      label {
+        display: inline-block;
+        margin-right: 1rem;
+        margin-bottom: 0.5rem;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 0.4rem 0.6rem;
+        text-align: left;
+      }
+      th {
+        background: #f5f5f5;
+      }
+      #status {
+        margin-top: 0.75rem;
+        color: #555;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Reports</h1>
+
+    <fieldset>
+      <legend>Filters</legend>
+      <label>
+        Status
+        <select id="status">
+          <option value="">(any)</option>
+          <option value="pending">pending</option>
+          <option value="approved">approved</option>
+          <option value="rejected">rejected</option>
+          <option value="archived">archived</option>
+        </select>
+      </label>
+      <label>
+        From
+        <input id="date_from" type="datetime-local" />
+      </label>
+      <label>
+        To
+        <input id="date_to" type="datetime-local" />
+      </label>
+      <label>
+        Sort
+        <select id="sort">
+          <option value="created_at">created_at</option>
+          <option value="id">id</option>
+          <option value="title">title</option>
+          <option value="status">status</option>
+          <option value="owner">owner</option>
+          <option value="amount">amount</option>
+        </select>
+      </label>
+      <label>
+        <input id="descending" type="checkbox" checked />
+        Descending
+      </label>
+      <button type="button" id="apply">Apply</button>
+      <button type="button" id="export">Export CSV</button>
+    </fieldset>
+
+    <p id="status"></p>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Title</th>
+          <th>Status</th>
+          <th>Owner</th>
+          <th>Amount</th>
+          <th>Created</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+
+    <script>
+      const statusEl = document.getElementById("status");
+      const rowsEl = document.getElementById("rows");
+
+      function filterParams() {
+        const params = new URLSearchParams();
+        const status = document.getElementById("status").value;
+        const dateFrom = document.getElementById("date_from").value;
+        const dateTo = document.getElementById("date_to").value;
+        const sort = document.getElementById("sort").value;
+        const descending = document.getElementById("descending").checked;
+
+        if (status) params.set("status", status);
+        if (dateFrom) params.set("date_from", new Date(dateFrom).toISOString());
+        if (dateTo) params.set("date_to", new Date(dateTo).toISOString());
+        params.set("sort", sort);
+        params.set("descending", descending ? "true" : "false");
+        return params;
+      }
+
+      async function loadReports() {
+        const params = filterParams();
+        params.set("limit", "20");
+        statusEl.textContent = "Loading…";
+        const res = await fetch(`/reports?${params}`);
+        if (!res.ok) {
+          statusEl.textContent = `Error ${res.status}: ${await res.text()}`;
+          rowsEl.innerHTML = "";
+          return;
+        }
+        const body = await res.json();
+        statusEl.textContent = `Showing ${body.items.length} of ${body.total} matching reports`;
+        rowsEl.innerHTML = body.items
+          .map(
+            (r) => `<tr>
+              <td>${r.id}</td>
+              <td>${escapeHtml(r.title)}</td>
+              <td>${r.status}</td>
+              <td>${escapeHtml(r.owner)}</td>
+              <td>${r.amount}</td>
+              <td>${r.created_at}</td>
+            </tr>`
+          )
+          .join("");
+      }
+
+      function escapeHtml(text) {
+        return text
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;");
+      }
+
+      async function exportCsv() {
+        const params = filterParams();
+        statusEl.textContent = "Exporting…";
+        const res = await fetch(`/reports/export?${params}`, {
+          headers: {
+            "X-User-Timezone": Intl.DateTimeFormat().resolvedOptions().timeZone,
+          },
+        });
+        if (!res.ok) {
+          statusEl.textContent = `Export failed ${res.status}: ${await res.text()}`;
+          return;
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "reports.csv";
+        link.click();
+        URL.revokeObjectURL(url);
+        statusEl.textContent = "Export downloaded.";
+      }
+
+      document.getElementById("apply").addEventListener("click", loadReports);
+      document.getElementById("export").addEventListener("click", exportCsv);
+      loadReports();
+    </script>
+  </body>
+</html>
